@@ -15,6 +15,7 @@ import { ArticleService } from './article.service';
 import { CreateArticleDto } from './dto/create-article.dto';
 import { UpdateArticleDto } from './dto/update-article.dto';
 import { UuidValidationPipe } from '../common/pipes/uuid-validation.pipe';
+import { applyListQuery } from '../common/query-params';
 
 @ApiTags('Article')
 @Controller('article')
@@ -25,12 +26,21 @@ export class ArticleController {
   @ApiQuery({ name: 'status', required: false, enum: ['draft', 'published', 'archived'] })
   @ApiQuery({ name: 'categoryId', required: false })
   @ApiQuery({ name: 'tag', required: false })
+  @ApiQuery({ name: 'page', required: false })
+  @ApiQuery({ name: 'limit', required: false })
+  @ApiQuery({ name: 'sortBy', required: false })
+  @ApiQuery({ name: 'order', required: false, enum: ['asc', 'desc'] })
   findAll(
     @Query('status') status?: string,
     @Query('categoryId') categoryId?: string,
     @Query('tag') tag?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+    @Query('sortBy') sortBy?: string,
+    @Query('order') order?: string,
   ) {
-    return this.articleService.findAll({ status, categoryId, tag });
+    const items = this.articleService.findAll({ status, categoryId, tag });
+    return applyListQuery(items, { page, limit, sortBy, order });
   }
 
   @Get(':id')

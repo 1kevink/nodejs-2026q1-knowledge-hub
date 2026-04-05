@@ -13,6 +13,7 @@ import { ApiTags, ApiQuery } from '@nestjs/swagger';
 import { CommentService } from './comment.service';
 import { CreateCommentDto } from './dto/create-comment.dto';
 import { UuidValidationPipe } from '../common/pipes/uuid-validation.pipe';
+import { applyListQuery } from '../common/query-params';
 
 @ApiTags('Comment')
 @Controller('comment')
@@ -21,8 +22,19 @@ export class CommentController {
 
   @Get()
   @ApiQuery({ name: 'articleId', required: true })
-  findByArticleId(@Query('articleId') articleId: string) {
-    return this.commentService.findByArticleId(articleId);
+  @ApiQuery({ name: 'page', required: false })
+  @ApiQuery({ name: 'limit', required: false })
+  @ApiQuery({ name: 'sortBy', required: false })
+  @ApiQuery({ name: 'order', required: false, enum: ['asc', 'desc'] })
+  findByArticleId(
+    @Query('articleId') articleId: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+    @Query('sortBy') sortBy?: string,
+    @Query('order') order?: string,
+  ) {
+    const items = this.commentService.findByArticleId(articleId);
+    return applyListQuery(items, { page, limit, sortBy, order });
   }
 
   @Get(':id')
