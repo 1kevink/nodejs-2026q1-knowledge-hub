@@ -8,16 +8,26 @@ import { User } from '../common/interfaces';
 import { UserRole } from '../common/enums';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdatePasswordDto } from './dto/update-password.dto';
+import { ArticleService } from '../article/article.service';
+import { CommentService } from '../comment/comment.service';
+
+export type UserResponse = Omit<User, 'password'>;
 
 @Injectable()
 export class UserService {
   private users: User[] = [];
 
-  findAll(): User[] {
-    return this.users;
+  constructor(
+    private readonly articleService: ArticleService,
+    private readonly commentService: CommentService,
+  ) {}
+
+  private toResponse(user: User): UserResponse {
+    const { password, ...rest } = user;
+    return rest;
   }
 
-  findById(id: string): User {
+  private getUser(id: string): User {
     const user = this.users.find((u) => u.id === id);
     if (!user) {
       throw new NotFoundException(`User with id ${id} not found`);
@@ -25,7 +35,15 @@ export class UserService {
     return user;
   }
 
-  create(dto: CreateUserDto): User {
+  findAll(): UserResponse[] {
+    return this.users.map((u) => this.toResponse(u));
+  }
+
+  findById(id: string): UserResponse {
+    return this.toResponse(this.getUser(id));
+  }
+
+  create(dto: CreateUserDto): UserResponse {
     const now = Date.now();
     const user: User = {
       id: randomUUID(),
@@ -36,11 +54,11 @@ export class UserService {
       updatedAt: now,
     };
     this.users.push(user);
-    return user;
+    return this.toResponse(user);
   }
 
-  updatePassword(id: string, dto: UpdatePasswordDto): User {
-    const user = this.findById(id);
+  updatePassword(id: string, dto: UpdatePasswordDto): UserResponse {
+    const user = this.getUser(id);
 
     if (user.password !== dto.oldPassword) {
       throw new ForbiddenException('Old password is wrong');
@@ -48,7 +66,7 @@ export class UserService {
 
     user.password = dto.newPassword;
     user.updatedAt = Date.now();
-    return user;
+    return this.toResponse(user);
   }
 
   delete(id: string): void {
@@ -57,5 +75,8 @@ export class UserService {
       throw new NotFoundException(`User with id ${id} not found`);
     }
     this.users.splice(index, 1);
+
+    this.articleService.nullifyAuthorId(id);
+    this.commentService.deleteByAuthorId(id);
   }
 }

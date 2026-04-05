@@ -22,6 +22,11 @@ export class CommentController {
     return this.commentService.findByArticleId(articleId);
   }
 
+  @Get(':id')
+  findById(@Param('id', UuidValidationPipe) id: string) {
+    return this.commentService.findById(id);
+  }
+
   @Post()
   @HttpCode(HttpStatus.CREATED)
   create(@Body() dto: CreateCommentDto) {

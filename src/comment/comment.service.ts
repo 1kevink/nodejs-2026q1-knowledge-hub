@@ -2,6 +2,8 @@ import {
   Injectable,
   NotFoundException,
   UnprocessableEntityException,
+  Inject,
+  forwardRef,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { Comment } from '../common/interfaces';
@@ -12,10 +14,21 @@ import { CreateCommentDto } from './dto/create-comment.dto';
 export class CommentService {
   private comments: Comment[] = [];
 
-  constructor(private readonly articleService: ArticleService) {}
+  constructor(
+    @Inject(forwardRef(() => ArticleService))
+    private readonly articleService: ArticleService,
+  ) {}
 
   findByArticleId(articleId: string): Comment[] {
     return this.comments.filter((c) => c.articleId === articleId);
+  }
+
+  findById(id: string): Comment {
+    const comment = this.comments.find((c) => c.id === id);
+    if (!comment) {
+      throw new NotFoundException(`Comment with id ${id} not found`);
+    }
+    return comment;
   }
 
   create(dto: CreateCommentDto): Comment {
@@ -42,5 +55,13 @@ export class CommentService {
       throw new NotFoundException(`Comment with id ${id} not found`);
     }
     this.comments.splice(index, 1);
+  }
+
+  deleteByArticleId(articleId: string): void {
+    this.comments = this.comments.filter((c) => c.articleId !== articleId);
+  }
+
+  deleteByAuthorId(authorId: string): void {
+    this.comments = this.comments.filter((c) => c.authorId !== authorId);
   }
 }

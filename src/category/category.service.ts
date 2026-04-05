@@ -3,10 +3,13 @@ import { randomUUID } from 'node:crypto';
 import { Category } from '../common/interfaces';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
+import { ArticleService } from '../article/article.service';
 
 @Injectable()
 export class CategoryService {
   private categories: Category[] = [];
+
+  constructor(private readonly articleService: ArticleService) {}
 
   findAll(): Category[] {
     return this.categories;
@@ -45,5 +48,7 @@ export class CategoryService {
       throw new NotFoundException(`Category with id ${id} not found`);
     }
     this.categories.splice(index, 1);
+
+    this.articleService.nullifyCategoryId(id);
   }
 }
