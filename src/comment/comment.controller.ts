@@ -9,15 +9,18 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
+import { ApiTags, ApiQuery } from '@nestjs/swagger';
 import { CommentService } from './comment.service';
 import { CreateCommentDto } from './dto/create-comment.dto';
 import { UuidValidationPipe } from '../common/pipes/uuid-validation.pipe';
 
+@ApiTags('Comment')
 @Controller('comment')
 export class CommentController {
   constructor(private readonly commentService: CommentService) {}
 
   @Get()
+  @ApiQuery({ name: 'articleId', required: true })
   findByArticleId(@Query('articleId') articleId: string) {
     return this.commentService.findByArticleId(articleId);
   }

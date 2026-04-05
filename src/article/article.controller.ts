@@ -10,16 +10,21 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
+import { ApiTags, ApiQuery } from '@nestjs/swagger';
 import { ArticleService } from './article.service';
 import { CreateArticleDto } from './dto/create-article.dto';
 import { UpdateArticleDto } from './dto/update-article.dto';
 import { UuidValidationPipe } from '../common/pipes/uuid-validation.pipe';
 
+@ApiTags('Article')
 @Controller('article')
 export class ArticleController {
   constructor(private readonly articleService: ArticleService) {}
 
   @Get()
+  @ApiQuery({ name: 'status', required: false, enum: ['draft', 'published', 'archived'] })
+  @ApiQuery({ name: 'categoryId', required: false })
+  @ApiQuery({ name: 'tag', required: false })
   findAll(
     @Query('status') status?: string,
     @Query('categoryId') categoryId?: string,
