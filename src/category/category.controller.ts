@@ -27,13 +27,13 @@ export class CategoryController {
   @ApiQuery({ name: 'limit', required: false })
   @ApiQuery({ name: 'sortBy', required: false })
   @ApiQuery({ name: 'order', required: false, enum: ['asc', 'desc'] })
-  findAll(
+  async findAll(
     @Query('page') page?: string,
     @Query('limit') limit?: string,
     @Query('sortBy') sortBy?: string,
     @Query('order') order?: string,
   ) {
-    const items = this.categoryService.findAll();
+    const items = await this.categoryService.findAll();
     return applyListQuery(items, { page, limit, sortBy, order });
   }
 

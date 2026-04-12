@@ -3,80 +3,96 @@ import {
   NotFoundException,
   ForbiddenException,
 } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
 import { User } from '../common/interfaces';
 import { UserRole } from '../common/enums';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdatePasswordDto } from './dto/update-password.dto';
-import { ArticleService } from '../article/article.service';
-import { CommentService } from '../comment/comment.service';
+import { PrismaService } from '../database/prisma.service';
 
 export type UserResponse = Omit<User, 'password'>;
 
 @Injectable()
 export class UserService {
-  private users: User[] = [];
+  constructor(private readonly prisma: PrismaService) {}
 
-  constructor(
-    private readonly articleService: ArticleService,
-    private readonly commentService: CommentService,
-  ) {}
+  private readonly roleApiToDb: Record<UserRole, string> = {
+    [UserRole.ADMIN]: 'ADMIN',
+    [UserRole.EDITOR]: 'EDITOR',
+    [UserRole.VIEWER]: 'VIEWER',
+  };
 
-  private toResponse(user: User): UserResponse {
-    const { password, ...rest } = user;
-    return rest;
+  private readonly roleDbToApi: Record<string, UserRole> = {
+    ADMIN: UserRole.ADMIN,
+    EDITOR: UserRole.EDITOR,
+    VIEWER: UserRole.VIEWER,
+  };
+
+  private toResponse(user: any): UserResponse {
+    const rest = { ...user };
+    delete rest.password;
+    return {
+      ...rest,
+      role: this.roleDbToApi[user.role] ?? UserRole.VIEWER,
+      createdAt: new Date(user.createdAt).getTime(),
+      updatedAt: new Date(user.updatedAt).getTime(),
+    };
   }
 
-  private getUser(id: string): User {
-    const user = this.users.find((u) => u.id === id);
+  private async getUser(id: string): Promise<any> {
+    const user = await this.prisma.client.user.findUnique({ where: { id } });
     if (!user) {
       throw new NotFoundException(`User with id ${id} not found`);
     }
     return user;
   }
 
-  findAll(): UserResponse[] {
-    return this.users.map((u) => this.toResponse(u));
+  async findAll(): Promise<UserResponse[]> {
+    const users = await this.prisma.client.user.findMany();
+    return users.map((u: any) => this.toResponse(u));
   }
 
-  findById(id: string): UserResponse {
-    return this.toResponse(this.getUser(id));
-  }
-
-  create(dto: CreateUserDto): UserResponse {
-    const now = Date.now();
-    const user: User = {
-      id: randomUUID(),
-      login: dto.login,
-      password: dto.password,
-      role: dto.role ?? UserRole.VIEWER,
-      createdAt: now,
-      updatedAt: now,
-    };
-    this.users.push(user);
+  async findById(id: string): Promise<UserResponse> {
+    const user = await this.getUser(id);
     return this.toResponse(user);
   }
 
-  updatePassword(id: string, dto: UpdatePasswordDto): UserResponse {
-    const user = this.getUser(id);
+  async create(dto: CreateUserDto): Promise<UserResponse> {
+    const created = await this.prisma.client.user.create({
+      data: {
+        login: dto.login,
+        password: dto.password,
+        role: this.roleApiToDb[dto.role ?? UserRole.VIEWER],
+      },
+    });
+    return this.toResponse(created);
+  }
+
+  async updatePassword(
+    id: string,
+    dto: UpdatePasswordDto,
+  ): Promise<UserResponse> {
+    const user = await this.getUser(id);
 
     if (user.password !== dto.oldPassword) {
       throw new ForbiddenException('Old password is wrong');
     }
 
-    user.password = dto.newPassword;
-    user.updatedAt = Date.now();
-    return this.toResponse(user);
+    const updated = await this.prisma.client.user.update({
+      where: { id },
+      data: { password: dto.newPassword },
+    });
+
+    return this.toResponse(updated);
   }
 
-  delete(id: string): void {
-    const index = this.users.findIndex((u) => u.id === id);
-    if (index === -1) {
-      throw new NotFoundException(`User with id ${id} not found`);
+  async delete(id: string): Promise<void> {
+    try {
+      await this.prisma.client.user.delete({ where: { id } });
+    } catch (error: any) {
+      if (error?.code === 'P2025') {
+        throw new NotFoundException(`User with id ${id} not found`);
+      }
+      throw error;
     }
-    this.users.splice(index, 1);
-
-    this.articleService.nullifyAuthorId(id);
-    this.commentService.deleteByAuthorId(id);
   }
 }

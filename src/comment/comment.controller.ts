@@ -26,14 +26,14 @@ export class CommentController {
   @ApiQuery({ name: 'limit', required: false })
   @ApiQuery({ name: 'sortBy', required: false })
   @ApiQuery({ name: 'order', required: false, enum: ['asc', 'desc'] })
-  findByArticleId(
+  async findByArticleId(
     @Query('articleId') articleId: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
     @Query('sortBy') sortBy?: string,
     @Query('order') order?: string,
   ) {
-    const items = this.commentService.findByArticleId(articleId);
+    const items = await this.commentService.findByArticleId(articleId);
     return applyListQuery(items, { page, limit, sortBy, order });
   }
 
