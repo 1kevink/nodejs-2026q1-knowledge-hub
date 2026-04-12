@@ -16,6 +16,7 @@ COPY --from=build /app/dist ./dist
 COPY package*.json ./
 COPY prisma ./prisma
 RUN npm install
+RUN npx prisma generate
 
 ENV NODE_ENV=production
 EXPOSE 3000
@@ -24,4 +25,4 @@ EXPOSE 3000
 RUN addgroup --system appgroup && adduser --system --ingroup appgroup appuser
 USER appuser
 
-CMD ["node", "dist/main.js"]
+CMD ["node", "dist/src/main.js"]
