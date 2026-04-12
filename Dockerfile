@@ -14,7 +14,8 @@ FROM base AS production
 WORKDIR /app
 COPY --from=build /app/dist ./dist
 COPY package*.json ./
-RUN npm ci --omit=dev
+COPY prisma ./prisma
+RUN npm install
 
 ENV NODE_ENV=production
 EXPOSE 3000
