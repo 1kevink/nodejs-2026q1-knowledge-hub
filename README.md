@@ -82,3 +82,5 @@ npm run format
 Press <kbd>F5</kbd> to debug.
 
 For more information, visit: https://code.visualstudio.com/docs/editor/debugging
+
+Docker Hub link: https://hub.docker.com/repository/docker/kevkes7/nodejs-2026q1-knowledge-hub-app/tags/latest/sha256-75888e3f51f47779c1e88e3401cd8c4597abf92ee44faa46c8c2e692bb4c669f
