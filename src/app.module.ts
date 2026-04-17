@@ -5,6 +5,7 @@ import { CategoryModule } from './category/category.module';
 import { CommentModule } from './comment/comment.module';
 import { DatabaseModule } from './database/database.module';
 import { LoggingMiddleware } from './common/middleware/logging.middleware';
+import { AuthModule } from './auth/auth.module';
 
 @Module({
   imports: [
@@ -13,6 +14,7 @@ import { LoggingMiddleware } from './common/middleware/logging.middleware';
     ArticleModule,
     CategoryModule,
     CommentModule,
+    AuthModule,
   ],
 })
 export class AppModule implements NestModule {

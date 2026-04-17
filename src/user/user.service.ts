@@ -3,6 +3,7 @@ import {
   NotFoundException,
   ForbiddenException,
 } from '@nestjs/common';
+import * as bcrypt from 'bcrypt';
 import { User } from '../common/interfaces';
 import { UserRole } from '../common/enums';
 import { CreateUserDto } from './dto/create-user.dto';
@@ -27,7 +28,7 @@ export class UserService {
     VIEWER: UserRole.VIEWER,
   };
 
-  private toResponse(user: any): UserResponse {
+  toResponse(user: any): UserResponse {
     const rest = { ...user };
     delete rest.password;
     return {
@@ -56,11 +57,18 @@ export class UserService {
     return this.toResponse(user);
   }
 
+  async findByLogin(login: string): Promise<any> {
+    return this.prisma.client.user.findUnique({ where: { login } });
+  }
+
   async create(dto: CreateUserDto): Promise<UserResponse> {
+    const salt = parseInt(process.env.CRYPT_SALT ?? '10');
+    const hashedPassword = await bcrypt.hash(dto.password, salt);
+
     const created = await this.prisma.client.user.create({
       data: {
         login: dto.login,
-        password: dto.password,
+        password: hashedPassword,
         role: this.roleApiToDb[dto.role ?? UserRole.VIEWER],
       },
     });
@@ -73,13 +81,20 @@ export class UserService {
   ): Promise<UserResponse> {
     const user = await this.getUser(id);
 
-    if (user.password !== dto.oldPassword) {
+    const isPasswordValid = await bcrypt.compare(
+      dto.oldPassword,
+      user.password,
+    );
+    if (!isPasswordValid) {
       throw new ForbiddenException('Old password is wrong');
     }
 
+    const salt = parseInt(process.env.CRYPT_SALT ?? '10');
+    const hashedPassword = await bcrypt.hash(dto.newPassword, salt);
+
     const updated = await this.prisma.client.user.update({
       where: { id },
-      data: { password: dto.newPassword },
+      data: { password: hashedPassword },
     });
 
     return this.toResponse(updated);
