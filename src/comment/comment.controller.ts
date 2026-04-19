@@ -14,6 +14,8 @@ import { CommentService } from './comment.service';
 import { CreateCommentDto } from './dto/create-comment.dto';
 import { UuidValidationPipe } from '../common/pipes/uuid-validation.pipe';
 import { applyListQuery } from '../common/query-params';
+import { GetUser } from '../auth/get-user.decorator';
+import { UserRole } from '../common/enums';
 
 @ApiTags('Comment')
 @Controller('comment')
@@ -44,13 +46,16 @@ export class CommentController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  create(@Body() dto: CreateCommentDto) {
+  create(@Body() dto: CreateCommentDto, @GetUser() user: any) {
+    if (user.role === UserRole.EDITOR) {
+      dto.authorId = user.userId;
+    }
     return this.commentService.create(dto);
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   delete(@Param('id', UuidValidationPipe) id: string) {
-    this.commentService.delete(id);
+    return this.commentService.delete(id);
   }
 }

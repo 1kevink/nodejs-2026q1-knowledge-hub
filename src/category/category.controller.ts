@@ -59,6 +59,6 @@ export class CategoryController {
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   delete(@Param('id', UuidValidationPipe) id: string) {
-    this.categoryService.delete(id);
+    return this.categoryService.delete(id);
   }
 }

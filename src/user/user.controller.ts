@@ -9,11 +9,12 @@ import {
   Query,
   HttpCode,
   HttpStatus,
+  BadRequestException,
 } from '@nestjs/common';
 import { ApiTags, ApiQuery } from '@nestjs/swagger';
 import { UserService } from './user.service';
 import { CreateUserDto } from './dto/create-user.dto';
-import { UpdatePasswordDto } from './dto/update-password.dto';
+import { UpdateUserDto } from './dto/update-user.dto';
 import { UuidValidationPipe } from '../common/pipes/uuid-validation.pipe';
 import { applyListQuery } from '../common/query-params';
 
@@ -49,16 +50,29 @@ export class UserController {
   }
 
   @Put(':id')
-  updatePassword(
+  update(
     @Param('id', UuidValidationPipe) id: string,
-    @Body() dto: UpdatePasswordDto,
+    @Body() dto: UpdateUserDto,
   ) {
-    return this.userService.updatePassword(id, dto);
+    const hasDefinedValue = Object.values(dto ?? {}).some(
+      (value) => value !== undefined,
+    );
+    if (!hasDefinedValue) {
+      throw new BadRequestException('Request body should not be empty');
+    }
+
+    if (dto.oldPassword && dto.newPassword) {
+      return this.userService.updatePassword(id, {
+        oldPassword: dto.oldPassword,
+        newPassword: dto.newPassword,
+      });
+    }
+    return this.userService.update(id, dto);
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   delete(@Param('id', UuidValidationPipe) id: string) {
-    this.userService.delete(id);
+    return this.userService.delete(id);
   }
 }
