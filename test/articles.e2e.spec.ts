@@ -21,10 +21,10 @@ const createArticleDto = {
   tags: [],
 };
 
-const createCategoryDto = {
-  name: 'TEST_CATEGORY',
+const createCategoryDto = () => ({
+  name: `TEST_CATEGORY_${Date.now()}_${Math.random().toString(16).slice(2, 8)}`,
   description: 'Test category description',
-};
+});
 
 // Probability of collisions for UUID is almost zero
 const randomUUID = '0a35dd62-e09f-444b-a628-f4e7c6954f57';
@@ -143,7 +143,7 @@ describe('Article (e2e)', () => {
       const createCategoryResponse = await unauthorizedRequest
         .post(categoriesRoutes.create)
         .set(commonHeaders)
-        .send(createCategoryDto);
+        .send(createCategoryDto());
 
       expect(createCategoryResponse.status).toBe(StatusCodes.CREATED);
       const { id: categoryId } = createCategoryResponse.body;
@@ -295,7 +295,7 @@ describe('Article (e2e)', () => {
       const creationCategoryResponse = await unauthorizedRequest
         .post(categoriesRoutes.create)
         .set(commonHeaders)
-        .send(createCategoryDto);
+        .send(createCategoryDto());
 
       expect(creationCategoryResponse.statusCode).toBe(StatusCodes.CREATED);
       const { id: updateCategoryId } = creationCategoryResponse.body;

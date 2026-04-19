@@ -16,6 +16,8 @@ import { CreateArticleDto } from './dto/create-article.dto';
 import { UpdateArticleDto } from './dto/update-article.dto';
 import { UuidValidationPipe } from '../common/pipes/uuid-validation.pipe';
 import { applyListQuery } from '../common/query-params';
+import { GetUser } from '../auth/get-user.decorator';
+import { UserRole } from '../common/enums';
 
 @ApiTags('Article')
 @Controller('article')
@@ -58,7 +60,10 @@ export class ArticleController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  create(@Body() dto: CreateArticleDto) {
+  create(@Body() dto: CreateArticleDto, @GetUser() user: any) {
+    if (user.role === UserRole.EDITOR) {
+      dto.authorId = user.userId;
+    }
     return this.articleService.create(dto);
   }
 
@@ -66,13 +71,17 @@ export class ArticleController {
   update(
     @Param('id', UuidValidationPipe) id: string,
     @Body() dto: UpdateArticleDto,
+    @GetUser() user: any,
   ) {
+    if (user.role === UserRole.EDITOR) {
+      dto.authorId = user.userId;
+    }
     return this.articleService.update(id, dto);
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   delete(@Param('id', UuidValidationPipe) id: string) {
-    this.articleService.delete(id);
+    return this.articleService.delete(id);
   }
 }

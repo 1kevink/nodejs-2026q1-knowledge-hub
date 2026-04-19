@@ -25,24 +25,25 @@ export class AuthGuard implements CanActivate {
     const request = context.switchToHttp().getRequest();
     const path = request.path;
 
-    // Explicitly check for /doc and / as they might not have the Public decorator
     if (isPublic || path === '/' || path === '/doc' || path.startsWith('/doc/')) {
       return true;
     }
 
     const token = this.extractTokenFromHeader(request);
     if (!token) {
-      throw new UnauthorizedException();
+      throw new UnauthorizedException('Access token is missing or invalid');
     }
     try {
       const payload = await this.jwtService.verifyAsync(token, {
-        secret: process.env.JWT_SECRET_KEY,
+        secret: process.env.JWT_SECRET,
       });
-      // 💡 We're assigning the payload to the request object here
-      // so that we can access it in our route handlers
       request['user'] = payload;
-    } catch {
-      throw new UnauthorizedException();
+    } catch (error) {
+      const message =
+        error.name === 'TokenExpiredError'
+          ? 'Access token has expired'
+          : 'Access token is invalid';
+      throw new UnauthorizedException(message);
     }
     return true;
   }

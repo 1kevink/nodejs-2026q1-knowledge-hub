@@ -22,12 +22,10 @@ export class AuthService {
       throw new BadRequestException('Login already taken');
     }
 
-    await this.userService.create({
+    return this.userService.create({
       login: dto.login,
       password: dto.password,
     });
-
-    return { message: 'User created successfully' };
   }
 
   async login(dto: AuthDto) {
@@ -49,7 +47,7 @@ export class AuthService {
   async refresh(dto: RefreshTokenDto) {
     try {
       const payload = await this.jwtService.verifyAsync(dto.refreshToken, {
-        secret: process.env.JWT_SECRET_REFRESH_KEY,
+        secret: process.env.JWT_REFRESH_SECRET,
       });
 
       const user = await this.userService.findById(payload.userId);
@@ -67,13 +65,13 @@ export class AuthService {
     const payload = { userId, login, role };
 
     const accessToken = await this.jwtService.signAsync(payload, {
-      secret: process.env.JWT_SECRET_KEY,
-      expiresIn: (process.env.TOKEN_EXPIRE_TIME ?? '15m') as any,
+      secret: process.env.JWT_SECRET,
+      expiresIn: (process.env.JWT_ACCESS_TTL ?? '15m') as any,
     });
 
     const refreshToken = await this.jwtService.signAsync(payload, {
-      secret: process.env.JWT_SECRET_REFRESH_KEY,
-      expiresIn: (process.env.TOKEN_REFRESH_EXPIRE_TIME ?? '7d') as any,
+      secret: process.env.JWT_REFRESH_SECRET,
+      expiresIn: (process.env.JWT_REFRESH_TTL ?? '7d') as any,
     });
 
     return { accessToken, refreshToken };

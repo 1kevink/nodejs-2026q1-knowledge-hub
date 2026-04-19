@@ -1,6 +1,11 @@
 import { StatusCodes } from 'http-status-codes';
 import { request } from './lib';
 import {
+  getTokenAndUserId,
+  removeTokenUser,
+  shouldAuthorizationBeTested,
+} from './utils';
+import {
   usersRoutes,
   articlesRoutes,
   categoriesRoutes,
@@ -10,6 +15,26 @@ import {
 const commonHeaders = { Accept: 'application/json' };
 
 describe('Pagination & Sorting (e2e)', () => {
+  let mockUserId: string | undefined;
+
+  beforeAll(async () => {
+    if (shouldAuthorizationBeTested) {
+      const result = await getTokenAndUserId(request);
+      commonHeaders['Authorization'] = result.token;
+      mockUserId = result.mockUserId;
+    }
+  });
+
+  afterAll(async () => {
+    if (mockUserId) {
+      await removeTokenUser(request, mockUserId, commonHeaders);
+    }
+
+    if (commonHeaders['Authorization']) {
+      delete commonHeaders['Authorization'];
+    }
+  });
+
   describe('Users', () => {
     const createdUserIds: string[] = [];
 

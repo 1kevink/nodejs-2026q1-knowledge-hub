@@ -9,7 +9,7 @@ import {
 import { categoriesRoutes, articlesRoutes } from './endpoints';
 
 const createCategoryDto = {
-  name: 'TEST_CATEGORY',
+  name: `TEST_CATEGORY_${Date.now()}`,
   description: 'Test category description',
 };
 
@@ -213,6 +213,12 @@ describe('Category (e2e)', () => {
         });
 
       expect(response.status).toBe(StatusCodes.BAD_REQUEST);
+
+      const cleanupResponse = await unauthorizedRequest
+        .delete(categoriesRoutes.delete(createdId))
+        .set(commonHeaders);
+
+      expect(cleanupResponse.statusCode).toBe(StatusCodes.NO_CONTENT);
     });
 
     it("should respond with NOT_FOUND status code in case if category doesn't exist", async () => {

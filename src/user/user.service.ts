@@ -40,7 +40,7 @@ export class UserService {
   }
 
   private async getUser(id: string): Promise<any> {
-    const user = await this.prisma.client.user.findUnique({ where: { id } });
+    const user = await this.prisma.client.user.findFirst({ where: { id } });
     if (!user) {
       throw new NotFoundException(`User with id ${id} not found`);
     }
@@ -58,21 +58,45 @@ export class UserService {
   }
 
   async findByLogin(login: string): Promise<any> {
-    return this.prisma.client.user.findUnique({ where: { login } });
+    return this.prisma.client.user.findFirst({ where: { login } });
   }
 
   async create(dto: CreateUserDto): Promise<UserResponse> {
     const salt = parseInt(process.env.CRYPT_SALT ?? '10');
     const hashedPassword = await bcrypt.hash(dto.password, salt);
 
+    const adminsCount = await this.prisma.client.user.count({
+      where: { role: this.roleApiToDb[UserRole.ADMIN] },
+    });
+    const role =
+      adminsCount === 0 ? UserRole.ADMIN : (dto.role ?? UserRole.VIEWER);
+
     const created = await this.prisma.client.user.create({
       data: {
         login: dto.login,
         password: hashedPassword,
-        role: this.roleApiToDb[dto.role ?? UserRole.VIEWER],
+        role: this.roleApiToDb[role],
       },
     });
     return this.toResponse(created);
+  }
+
+  async update(id: string, dto: any): Promise<UserResponse> {
+    const user = await this.getUser(id);
+    const data: any = {};
+    if (dto.login) data.login = dto.login;
+    if (dto.role) data.role = this.roleApiToDb[dto.role as UserRole];
+    if (dto.password) {
+      const salt = parseInt(process.env.CRYPT_SALT ?? '10');
+      data.password = await bcrypt.hash(dto.password, salt);
+    }
+
+    const updated = await this.prisma.client.user.update({
+      where: { id },
+      data,
+    });
+
+    return this.toResponse(updated);
   }
 
   async updatePassword(
