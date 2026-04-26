@@ -68,4 +68,63 @@ describe('CategoryService', () => {
       NotFoundException,
     );
   });
+
+  it('returns all categories', async () => {
+    prismaMock.client.category.findMany.mockResolvedValue([
+      { id: 'c2', name: 'Frontend', description: 'UI' },
+    ]);
+
+    const result = await service.findAll();
+
+    expect(result).toHaveLength(1);
+    expect(result[0].name).toBe('Frontend');
+  });
+
+  it('updates category fields when category exists', async () => {
+    prismaMock.client.category.findUnique.mockResolvedValue({
+      id: 'c3',
+      name: 'Old',
+      description: 'Old',
+    });
+    prismaMock.client.category.update.mockResolvedValue({
+      id: 'c3',
+      name: 'New',
+      description: 'Old',
+    });
+
+    const result = await service.update('c3', { name: 'New' });
+
+    expect(prismaMock.client.category.update).toHaveBeenCalledWith({
+      where: { id: 'c3' },
+      data: { name: 'New' },
+    });
+    expect(result.name).toBe('New');
+  });
+
+  it('updates category description field', async () => {
+    prismaMock.client.category.findUnique.mockResolvedValue({
+      id: 'c4',
+      name: 'Name',
+      description: 'Old desc',
+    });
+    prismaMock.client.category.update.mockResolvedValue({
+      id: 'c4',
+      name: 'Name',
+      description: 'New desc',
+    });
+
+    await service.update('c4', { description: 'New desc' });
+
+    expect(prismaMock.client.category.update).toHaveBeenCalledWith({
+      where: { id: 'c4' },
+      data: { description: 'New desc' },
+    });
+  });
+
+  it('rethrows unknown delete error', async () => {
+    const prismaError = new Error('db crash');
+    prismaMock.client.category.delete.mockRejectedValue(prismaError);
+
+    await expect(service.delete('c5')).rejects.toBe(prismaError);
+  });
 });

@@ -92,4 +92,16 @@ describe('AuthGuard', () => {
       message: 'Access token has expired',
     });
   });
+
+  it('throws UnauthorizedException when token is tampered', async () => {
+    const request = {
+      path: '/article',
+      headers: { authorization: 'Bearer tampered-token' },
+    };
+    jwtServiceMock.verifyAsync.mockRejectedValue({ name: 'JsonWebTokenError' });
+
+    await expect(guard.canActivate(createContext(request))).rejects.toMatchObject({
+      message: 'Access token is invalid',
+    });
+  });
 });

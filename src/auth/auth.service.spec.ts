@@ -123,6 +123,14 @@ describe('AuthService', () => {
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
+  it('throws ForbiddenException when login user does not exist', async () => {
+    userServiceMock.findByLogin.mockResolvedValue(null);
+
+    await expect(
+      service.login({ login: 'missing', password: 'any' }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
   it('rotates refresh token and returns new token pair', async () => {
     jwtServiceMock.verifyAsync.mockResolvedValue({ userId: 'u5' });
     userServiceMock.findById.mockResolvedValue({
@@ -150,6 +158,22 @@ describe('AuthService', () => {
 
     await expect(
       service.refresh({ refreshToken: 'expired-token' }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('throws ForbiddenException on tampered refresh token', async () => {
+    jwtServiceMock.verifyAsync.mockRejectedValue({ name: 'JsonWebTokenError' });
+
+    await expect(
+      service.refresh({ refreshToken: 'tampered-token' }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('throws ForbiddenException for unknown refresh verification error', async () => {
+    jwtServiceMock.verifyAsync.mockRejectedValue(new Error('boom'));
+
+    await expect(
+      service.refresh({ refreshToken: 'unknown-error-token' }),
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 });
