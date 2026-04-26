@@ -9,6 +9,7 @@ import { LoggingMiddleware } from './common/middleware/logging.middleware';
 import { AuthModule } from './auth/auth.module';
 import { AuthGuard } from './auth/auth.guard';
 import { RolesGuard } from './auth/roles.guard';
+import { AppLoggerService } from './common/logger/app-logger.service';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { RolesGuard } from './auth/roles.guard';
     AuthModule,
   ],
   providers: [
+    AppLoggerService,
     {
       provide: APP_GUARD,
       useClass: AuthGuard,
