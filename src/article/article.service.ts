@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Article } from '../common/interfaces';
 import { ArticleStatus } from '../common/enums';
 import { CreateArticleDto } from './dto/create-article.dto';
@@ -132,12 +132,31 @@ export class ArticleService {
   }
 
   async update(id: string, dto: UpdateArticleDto): Promise<Article> {
-    await this.findById(id);
+    const existing = await this.findById(id);
 
     const data: any = {};
     if (dto.title !== undefined) data.title = dto.title;
     if (dto.content !== undefined) data.content = dto.content;
-    if (dto.status !== undefined) data.status = this.statusApiToDb[dto.status];
+    if (dto.status !== undefined) {
+      const validNextStatuses: Record<ArticleStatus, ArticleStatus[]> = {
+        [ArticleStatus.DRAFT]: [ArticleStatus.PUBLISHED],
+        [ArticleStatus.PUBLISHED]: [ArticleStatus.ARCHIVED],
+        [ArticleStatus.ARCHIVED]: [],
+      };
+
+      if (dto.status !== existing.status) {
+        const canTransition = validNextStatuses[existing.status].includes(
+          dto.status,
+        );
+        if (!canTransition) {
+          throw new BadRequestException(
+            `Invalid article status transition: ${existing.status} -> ${dto.status}`,
+          );
+        }
+      }
+
+      data.status = this.statusApiToDb[dto.status];
+    }
     if (dto.authorId !== undefined) {
       data.authorId = dto.authorId ?? null;
       if (data.authorId) {
