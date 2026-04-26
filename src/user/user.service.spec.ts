@@ -122,4 +122,18 @@ describe('UserService', () => {
       }),
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
+
+  it('strips password from response payload', () => {
+    const result = service.toResponse({
+      id: 'u6',
+      login: 'safe-user',
+      password: 'should-not-leak',
+      role: 'VIEWER',
+      createdAt: new Date('2026-01-01T00:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+    });
+
+    expect(result).not.toHaveProperty('password');
+    expect(result.role).toBe(UserRole.VIEWER);
+  });
 });
